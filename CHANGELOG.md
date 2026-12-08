@@ -1,3 +1,11 @@
+## [9.2.0](https://github.com/Basis-Theory/java-sdk/compare/9.1.1...9.2.0) (2026-12-08)
+
+
+### Features
+
+* **ENG-15089:** expose decryption_failed on token extras in Java SDK ([#150](https://github.com/Basis-Theory/java-sdk/issues/150)) ([e4f275e](https://github.com/Basis-Theory/java-sdk/commit/e4f275effa42a36aebe4b9d314e0c46b9b7afc72))
+
+
 ### [9.1.1](https://github.com/Basis-Theory/java-sdk/compare/9.1.0...9.1.1) (2026-11-19)
 
 
