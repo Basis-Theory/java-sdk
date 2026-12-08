@@ -31,6 +31,8 @@ public final class TokenExtras {
 
     private final Optional<Boolean> decryptedPayload;
 
+    private final Optional<Boolean> decryptionFailed;
+
     private final Map<String, Object> additionalProperties;
 
     private TokenExtras(
@@ -39,12 +41,14 @@ public final class TokenExtras {
             Optional<String> deduplicationBehavior,
             Optional<List<String>> networkTokenIds,
             Optional<Boolean> decryptedPayload,
+            Optional<Boolean> decryptionFailed,
             Map<String, Object> additionalProperties) {
         this.deduplicated = deduplicated;
         this.tspDetails = tspDetails;
         this.deduplicationBehavior = deduplicationBehavior;
         this.networkTokenIds = networkTokenIds;
         this.decryptedPayload = decryptedPayload;
+        this.decryptionFailed = decryptionFailed;
         this.additionalProperties = additionalProperties;
     }
 
@@ -73,6 +77,11 @@ public final class TokenExtras {
         return decryptedPayload;
     }
 
+    @JsonProperty("decryption_failed")
+    public Optional<Boolean> getDecryptionFailed() {
+        return decryptionFailed;
+    }
+
     @java.lang.Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -89,7 +98,8 @@ public final class TokenExtras {
                 && tspDetails.equals(other.tspDetails)
                 && deduplicationBehavior.equals(other.deduplicationBehavior)
                 && networkTokenIds.equals(other.networkTokenIds)
-                && decryptedPayload.equals(other.decryptedPayload);
+                && decryptedPayload.equals(other.decryptedPayload)
+                && decryptionFailed.equals(other.decryptionFailed);
     }
 
     @java.lang.Override
@@ -99,7 +109,8 @@ public final class TokenExtras {
                 this.tspDetails,
                 this.deduplicationBehavior,
                 this.networkTokenIds,
-                this.decryptedPayload);
+                this.decryptedPayload,
+                this.decryptionFailed);
     }
 
     @java.lang.Override
@@ -123,6 +134,8 @@ public final class TokenExtras {
 
         private Optional<Boolean> decryptedPayload = Optional.empty();
 
+        private Optional<Boolean> decryptionFailed = Optional.empty();
+
         @JsonAnySetter
         private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -134,6 +147,7 @@ public final class TokenExtras {
             deduplicationBehavior(other.getDeduplicationBehavior());
             networkTokenIds(other.getNetworkTokenIds());
             decryptedPayload(other.getDecryptedPayload());
+            decryptionFailed(other.getDecryptionFailed());
             return this;
         }
 
@@ -192,6 +206,17 @@ public final class TokenExtras {
             return this;
         }
 
+        @JsonSetter(value = "decryption_failed", nulls = Nulls.SKIP)
+        public Builder decryptionFailed(Optional<Boolean> decryptionFailed) {
+            this.decryptionFailed = decryptionFailed;
+            return this;
+        }
+
+        public Builder decryptionFailed(Boolean decryptionFailed) {
+            this.decryptionFailed = Optional.ofNullable(decryptionFailed);
+            return this;
+        }
+
         public TokenExtras build() {
             return new TokenExtras(
                     deduplicated,
@@ -199,6 +224,7 @@ public final class TokenExtras {
                     deduplicationBehavior,
                     networkTokenIds,
                     decryptedPayload,
+                    decryptionFailed,
                     additionalProperties);
         }
 

@@ -10,22 +10,29 @@ import com.basistheory.core.ClientOptions;
 import com.basistheory.core.Environment;
 import com.basistheory.core.IdempotentRequestOptions;
 import com.basistheory.core.ObjectMappers;
+import com.basistheory.core.RequestOptions;
 import com.basistheory.core.pagination.SyncPagingIterable;
 import com.basistheory.errors.NotFoundError;
 import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.applications.ApplicationsClient;
 import com.basistheory.resources.applications.requests.CreateApplicationRequest;
 import com.basistheory.resources.documents.requests.DocumentsUploadRequest;
+import com.basistheory.resources.enrichments.EnrichmentsClient;
+import com.basistheory.resources.enrichments.requests.BankVerificationRequest;
 import com.basistheory.resources.googlepay.GooglePayClient;
 import com.basistheory.resources.googlepay.requests.GooglePayCreateRequest;
 import com.basistheory.resources.keys.AsyncKeysClient;
 import com.basistheory.resources.proxies.ProxiesClient;
 import com.basistheory.resources.proxies.requests.CreateProxyRequest;
 import com.basistheory.resources.proxies.requests.PatchProxyRequest;
+import com.basistheory.resources.proxies.requests.UpdateProxyRequest;
 import com.basistheory.resources.reactors.ReactorsClient;
 import com.basistheory.resources.reactors.requests.CreateReactorRequest;
 import com.basistheory.resources.reactors.requests.PatchReactorRequest;
+import com.basistheory.resources.reactors.requests.UpdateReactorRequest;
 import com.basistheory.resources.tenants.TenantsClient;
+import com.basistheory.resources.tokenintents.TokenIntentsClient;
+import com.basistheory.resources.tokenintents.requests.CreateTokenIntentRequest;
 import com.basistheory.resources.tokens.TokensClient;
 import com.basistheory.resources.tokens.requests.TokensListV2Request;
 import com.basistheory.resources.tokens.requests.UpdateTokenRequest;
@@ -154,6 +161,25 @@ public final class TestClient {
                         .build());
 
         assertEquals(firstTokenId, secondTokenId);
+    }
+
+    @Test
+    public void shouldDeduplicateToken() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        CreateTokenRequest request = CreateTokenRequest.builder()
+                .data("Sensitive Value " + UUID.randomUUID())
+                .type("token")
+                .fingerprintExpression("{{ data }}")
+                .deduplicateToken(true)
+                .build();
+
+        String tokenId = tokensClient.create(request).getId().get();
+        try {
+            String duplicateTokenId = tokensClient.create(request).getId().get();
+            assertEquals(tokenId, duplicateTokenId);
+        } finally {
+            deleteQuietly("token", tokenId, tokensClient::delete);
+        }
     }
 
     @Test
@@ -324,6 +350,386 @@ public final class TestClient {
         }
     }
 
+    @Test
+    public void shouldTokenizeBasic() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            Map<?, ?> response = assertIsMap(tokensClient.tokenize(mapOf("first_name", "John", "last_name", "Doe")));
+            tokenIds.add(assertIsUuid(response.get("first_name")));
+            tokenIds.add(assertIsUuid(response.get("last_name")));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldTokenizeToken() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            Map<?, ?> response = assertIsMap(tokensClient.tokenize(mapOf(
+                    "type",
+                    "token",
+                    "data",
+                    "Sensitive Value " + UUID.randomUUID(),
+                    "metadata",
+                    mapOf("nonSensitive", "Non-Sensitive Value"),
+                    "search_indexes",
+                    Collections.singletonList("{{ data }}"),
+                    "fingerprint_expression",
+                    "{{ data }}")));
+            tokenIds.add(assertIsUuid(response.get("id")));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldTokenizeCard() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            Map<?, ?> response = assertIsMap(tokensClient.tokenize(mapOf(
+                    "type",
+                    "card",
+                    "data",
+                    tokenizeCardData(),
+                    "metadata",
+                    mapOf("nonSensitive", "Non-Sensitive Value"))));
+            tokenIds.add(assertIsUuid(response.get("id")));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldTokenizeArray() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            List<?> response = assertIsList(tokensClient.tokenize(Arrays.asList(
+                    "John",
+                    "Doe",
+                    mapOf(
+                            "type",
+                            "card",
+                            "data",
+                            tokenizeCardData(),
+                            "metadata",
+                            mapOf("nonSensitive", "Non-Sensitive Value")),
+                    mapOf("type", "token", "data", "Sensitive Value " + UUID.randomUUID()))));
+            assertEquals(4, response.size());
+            tokenIds.add(assertIsUuid(response.get(0)));
+            tokenIds.add(assertIsUuid(response.get(1)));
+            tokenIds.add(assertIsUuid(assertIsMap(response.get(2)).get("id")));
+            tokenIds.add(assertIsUuid(assertIsMap(response.get(3)).get("id")));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldTokenizeComposite() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            Map<?, ?> response = assertIsMap(tokensClient.tokenize(mapOf(
+                    "first_name",
+                    "John",
+                    "last_name",
+                    "Doe",
+                    "primary_card",
+                    mapOf("type", "card", "data", tokenizeCardData()),
+                    "sensitive_tags",
+                    Arrays.asList("preferred", mapOf("type", "token", "data", "vip")))));
+            tokenIds.add(assertIsUuid(response.get("first_name")));
+            tokenIds.add(assertIsUuid(response.get("last_name")));
+            tokenIds.add(assertIsUuid(assertIsMap(response.get("primary_card")).get("id")));
+            List<?> sensitiveTags = assertIsList(response.get("sensitive_tags"));
+            assertEquals(2, sensitiveTags.size());
+            tokenIds.add(assertIsUuid(sensitiveTags.get(0)));
+            tokenIds.add(assertIsUuid(assertIsMap(sensitiveTags.get(1)).get("id")));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldDetokenizeSingle() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        String tokenId = null;
+        try {
+            tokenId = createToken(tokensClient, "4242424242424242");
+            Map<?, ?> actual = assertIsMap(
+                    tokensClient.detokenize(mapOf("card_number", "{{ " + tokenId + " | json: '$.number' }}")));
+            assertEquals("4242424242424242", actual.get("card_number"));
+        } finally {
+            deleteQuietly("token", tokenId, tokensClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldDetokenizeList() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        List<String> tokenIds = new ArrayList<>();
+        try {
+            tokenIds.add(createToken(tokensClient, "4242424242424242"));
+            tokenIds.add(createToken(tokensClient, "4111111111111111"));
+            Map<?, ?> actual = assertIsMap(tokensClient.detokenize(mapOf(
+                    "tokens", Arrays.asList("{{ " + tokenIds.get(0) + "  }}", "{{ " + tokenIds.get(1) + "  }}"))));
+            List<?> tokens = assertIsList(actual.get("tokens"));
+            assertEquals(2, tokens.size());
+            assertEquals("4242424242424242", assertIsMap(tokens.get(0)).get("number"));
+            assertEquals("4111111111111111", assertIsMap(tokens.get(1)).get("number"));
+        } finally {
+            deleteTokensQuietly(tokensClient, tokenIds);
+        }
+    }
+
+    @Test
+    public void shouldVerifyBankAccount() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        EnrichmentsClient enrichmentsClient = new EnrichmentsClient(privateClientOptions());
+        String tokenId = null;
+        try {
+            tokenId = tokensClient
+                    .create(CreateTokenRequest.builder()
+                            .type("bank")
+                            .data(mapOf("routing_number", "021000021", "account_number", "00001"))
+                            .build())
+                    .getId()
+                    .get();
+            BankVerificationResponse actual = enrichmentsClient.bankAccountVerify(
+                    BankVerificationRequest.builder().tokenId(tokenId).build());
+            assertEquals("enabled", actual.getStatus().orElse(null));
+        } finally {
+            deleteQuietly("token", tokenId, tokensClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldCreateTokenIntent() {
+        TokenIntentsClient tokenIntentsClient = new TokenIntentsClient(privateClientOptions());
+        String tokenIntentId = null;
+        try {
+            CreateTokenIntentResponse tokenIntent = tokenIntentsClient.create(CreateTokenIntentRequest.builder()
+                    .type("card")
+                    .data(tokenizeCardData())
+                    .build());
+            tokenIntentId = tokenIntent.getId().orElse(null);
+            assertIsUuid(tokenIntentId);
+        } finally {
+            deleteQuietly("token intent", tokenIntentId, tokenIntentsClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldSupportProxyLifecycle() {
+        ApplicationsClient applicationsClient = new ApplicationsClient(managementClientOptions());
+        ProxiesClient proxiesClient = new ProxiesClient(managementClientOptions());
+        String requestTransformCode = "module.exports = async function (req) {\n"
+                + "  // Do something with req.configuration.SERVICE_API_KEY\n"
+                + "\n"
+                + "  return {\n"
+                + "    headers: req.args.headers,\n"
+                + "    body: req.args.body\n"
+                + "  };\n"
+                + "};";
+        String responseTransformCode = "module.exports = async function (req) {\n"
+                + "  // Do something with 'req.configuration.SERVICE_API_KEY'\n"
+                + "\n"
+                + "  return {\n"
+                + "    headers: req.args.headers,\n"
+                + "    body: req.args.body\n"
+                + "  };\n"
+                + "};";
+        Map<String, Optional<String>> configuration =
+                Collections.singletonMap("SERVICE_API_KEY", Optional.of("key_abcd134"));
+
+        String applicationId = null;
+        String proxyId = null;
+        try {
+            applicationId = createApplication(applicationsClient);
+
+            Proxy proxy = proxiesClient.create(CreateProxyRequest.builder()
+                    .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                    .destinationUrl("https://example.com/api")
+                    .requestTransform(
+                            ProxyTransform.builder().code(requestTransformCode).build())
+                    .responseTransform(
+                            ProxyTransform.builder().code(responseTransformCode).build())
+                    .configuration(configuration)
+                    .application(Application.builder().id(applicationId).build())
+                    .requireAuth(true)
+                    .build());
+            proxyId = proxy.getId().orElse(null);
+            assertNotNull(proxyId);
+
+            Proxy updatedProxy = proxiesClient.update(
+                    proxyId,
+                    UpdateProxyRequest.builder()
+                            .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                            .destinationUrl("https://example.com/api")
+                            .requestTransform(ProxyTransform.builder()
+                                    .code(requestTransformCode)
+                                    .build())
+                            .responseTransform(ProxyTransform.builder()
+                                    .code(responseTransformCode)
+                                    .build())
+                            .configuration(configuration)
+                            .application(Application.builder().id(applicationId).build())
+                            .requireAuth(true)
+                            .build());
+            assertEquals(proxyId, updatedProxy.getId().orElse(null));
+
+            proxiesClient.patch(
+                    proxyId,
+                    PatchProxyRequest.builder()
+                            .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                            .destinationUrl("https://example.com/api")
+                            .configuration(configuration)
+                            .build());
+        } finally {
+            deleteQuietly("proxy", proxyId, proxiesClient::delete);
+            deleteQuietly("application", applicationId, applicationsClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldCreateUpdatePatchReactors() throws InterruptedException {
+        ApplicationsClient applicationsClient = new ApplicationsClient(managementClientOptions());
+        ReactorsClient reactorsManagementClient = new ReactorsClient(managementClientOptions());
+        ReactorsClient reactorsClient = new ReactorsClient(privateClientOptions());
+
+        String applicationId = null;
+        String reactorId = null;
+        try {
+            applicationId = createApplication(applicationsClient);
+
+            Reactor reactor = reactorsManagementClient.create(CreateReactorRequest.builder()
+                    .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                    .code("module.exports = async function (req) {\n"
+                            + "  // Do something with req.configuration.SERVICE_API_KEY\n"
+                            + "  return {\n"
+                            + "    raw: {\n"
+                            + "      foo: \"bar\"\n"
+                            + "    }\n"
+                            + "  };\n"
+                            + "};")
+                    .configuration(Collections.singletonMap("SERVICE_API_KEY", Optional.of("key_abcd1234")))
+                    .application(Application.builder().id(applicationId).build())
+                    .build());
+            reactorId = reactor.getId().orElse(null);
+            assertNotNull(reactorId);
+
+            Map<String, Optional<String>> updatedConfiguration = new HashMap<>();
+            updatedConfiguration.put("SERVICE_API_KEY", Optional.of("key_abcd1234"));
+            updatedConfiguration.put("NEW_API_KEY", Optional.of("key_new"));
+            Reactor updatedReactor = reactorsManagementClient.update(
+                    reactorId,
+                    UpdateReactorRequest.builder()
+                            .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                            .code("module.exports = async function (req) {\n"
+                                    + "  // Do something with req.configuration.SERVICE_API_KEY\n"
+                                    + "\n"
+                                    + "  return {\n"
+                                    + "    raw: {\n"
+                                    + "      foo: \"bar\",\n"
+                                    + "      update: \"updated\"\n"
+                                    + "    }\n"
+                                    + "  };\n"
+                                    + "};")
+                            .configuration(updatedConfiguration)
+                            .application(Application.builder().id(applicationId).build())
+                            .build());
+            assertEquals(reactorId, updatedReactor.getId().orElse(null));
+
+            reactorsManagementClient.patch(
+                    reactorId,
+                    PatchReactorRequest.builder()
+                            .name("(Deletable) java-SDK-" + UUID.randomUUID())
+                            .configuration(Collections.singletonMap("SERVICE_API_KEY", Optional.of("key_abcd1234")))
+                            .build());
+
+            Map<String, Object> reactRequest = mapOf("args", mapOf("foo", "bar"));
+            ReactResponse reactResponse = reactorsClient.react(reactorId, reactRequest);
+            assertEquals("bar", assertIsMap(reactResponse.getRaw().orElse(null)).get("foo"));
+
+            AsyncReactResponse reactAsyncResponse = reactorsClient.reactAsync(reactorId, reactRequest);
+            String asyncReactorRequestId =
+                    reactAsyncResponse.getAsyncReactorRequestId().orElse(null);
+            assertNotNull(asyncReactorRequestId);
+
+            boolean completed = false;
+            long deadline = System.currentTimeMillis() + 30_000;
+            while (!completed && System.currentTimeMillis() < deadline) {
+                try {
+                    reactorsClient.results().get(reactorId, asyncReactorRequestId);
+                    completed = true;
+                } catch (NotFoundError e) {
+                    Thread.sleep(1000);
+                }
+            }
+            assertTrue(completed, "Async reactor invocation did not complete within 30 seconds");
+        } finally {
+            deleteQuietly("reactor", reactorId, reactorsManagementClient::delete);
+            deleteQuietly("application", applicationId, applicationsClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldCreateAndUpdateToken() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        String data = "Sensitive Value " + UUID.randomUUID();
+        String mask = "{{ data | reveal_last: 4 }}";
+        Map<String, Optional<String>> metadata =
+                Collections.singletonMap("nonSensitiveField", Optional.of("Non-Sensitive Value"));
+        List<String> searchIndexes = Arrays.asList("{{ data }}", "{{ data | last4 }}");
+        String fingerprintExpression = "{{ data }}";
+
+        String tokenId = null;
+        try {
+            tokenId = tokensClient
+                    .create(CreateTokenRequest.builder()
+                            .type("token")
+                            .data(data)
+                            .mask(mask)
+                            .containers(Collections.singletonList("/general/high/"))
+                            .metadata(metadata)
+                            .searchIndexes(searchIndexes)
+                            .fingerprintExpression(fingerprintExpression)
+                            .deduplicateToken(false)
+                            .build())
+                    .getId()
+                    .orElse(null);
+            assertNotNull(tokenId);
+
+            Token updated = tokensClient.update(
+                    tokenId,
+                    UpdateTokenRequest.builder()
+                            .data(data)
+                            .mask(mask)
+                            .metadata(metadata)
+                            .searchIndexes(searchIndexes)
+                            .fingerprintExpression(fingerprintExpression)
+                            .build());
+            assertEquals(tokenId, updated.getId().orElse(null));
+        } finally {
+            deleteQuietly("token", tokenId, tokensClient::delete);
+        }
+    }
+
+    @Test
+    public void shouldSupportCorrelationId() {
+        TenantsClient client = new TenantsClient(managementClientOptions());
+        Tenant actual = client.self()
+                .get(RequestOptions.builder()
+                        .correlationId(UUID.randomUUID().toString())
+                        .build());
+        assertNotNull(actual);
+    }
+
     @NotNull
     private static BasisTheoryApiClient getPrivateApplicationClient() {
         return new BasisTheoryApiClient(privateClientOptions());
@@ -489,6 +895,42 @@ public final class TestClient {
             fail("Should have raised NotFoundError");
         } catch (NotFoundError e) {
             assertTrue(true);
+        }
+    }
+
+    private static Map<String, Object> mapOf(Object... keyValues) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < keyValues.length; i += 2) {
+            map.put((String) keyValues[i], keyValues[i + 1]);
+        }
+        return map;
+    }
+
+    private static Map<String, Object> tokenizeCardData() {
+        return mapOf("number", "4242424242424242", "expiration_month", 12, "expiration_year", 2025, "cvc", "123");
+    }
+
+    private static String assertIsUuid(Object value) {
+        String text = assertInstanceOf(String.class, value, "Expected a UUID string; Actual: " + value);
+        try {
+            UUID.fromString(text);
+        } catch (IllegalArgumentException e) {
+            fail("Expected a UUID; Actual: " + text);
+        }
+        return text;
+    }
+
+    private static Map<?, ?> assertIsMap(Object value) {
+        return assertInstanceOf(Map.class, value, "Expected a JSON object; Actual: " + value);
+    }
+
+    private static List<?> assertIsList(Object value) {
+        return assertInstanceOf(List.class, value, "Expected a JSON array; Actual: " + value);
+    }
+
+    private static void deleteTokensQuietly(TokensClient tokensClient, List<String> tokenIds) {
+        for (String tokenId : tokenIds) {
+            deleteQuietly("token", tokenId, tokensClient::delete);
         }
     }
 }
