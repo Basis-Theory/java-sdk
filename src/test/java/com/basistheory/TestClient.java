@@ -157,6 +157,25 @@ public final class TestClient {
     }
 
     @Test
+    public void shouldDeduplicateToken() {
+        TokensClient tokensClient = new TokensClient(privateClientOptions());
+        CreateTokenRequest request = CreateTokenRequest.builder()
+                .data("Sensitive Value " + UUID.randomUUID())
+                .type("token")
+                .fingerprintExpression("{{ data }}")
+                .deduplicateToken(true)
+                .build();
+
+        String tokenId = tokensClient.create(request).getId().get();
+        try {
+            String duplicateTokenId = tokensClient.create(request).getId().get();
+            assertEquals(tokenId, duplicateTokenId);
+        } finally {
+            deleteQuietly("token", tokenId, tokensClient::delete);
+        }
+    }
+
+    @Test
     public void shouldSupportPaginationOnListV2() throws InterruptedException {
         TokensClient tokensClient = new TokensClient(privateClientOptions());
         String cardNumber = "6011000990139424";
