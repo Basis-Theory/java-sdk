@@ -10,9 +10,11 @@ import com.basistheory.core.ClientOptions;
 import com.basistheory.core.MediaTypes;
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.errors.ConflictError;
 import com.basistheory.errors.ForbiddenError;
 import com.basistheory.errors.NotFoundError;
 import com.basistheory.errors.UnauthorizedError;
+import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.googlepay.merchant.certificates.requests.GooglePayMerchantCertificatesRegisterRequest;
 import com.basistheory.types.GooglePayMerchantCertificates;
 import com.basistheory.types.ProblemDetails;
@@ -93,11 +95,12 @@ public class RawCertificatesClient {
         }
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String merchantId, String id) {
+    public BasisTheoryApiHttpResponse<GooglePayMerchantCertificates> delete(String merchantId, String id) {
         return delete(merchantId, id, null);
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String merchantId, String id, RequestOptions requestOptions) {
+    public BasisTheoryApiHttpResponse<GooglePayMerchantCertificates> delete(
+            String merchantId, String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
                 .addPathSegments("google-pay/merchant-registration")
@@ -121,10 +124,12 @@ public class RawCertificatesClient {
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
-            if (response.isSuccessful()) {
-                return new BasisTheoryApiHttpResponse<>(null, response);
-            }
             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new BasisTheoryApiHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, GooglePayMerchantCertificates.class),
+                        response);
+            }
             try {
                 switch (response.code()) {
                     case 401:
@@ -220,6 +225,14 @@ public class RawCertificatesClient {
                     case 404:
                         throw new NotFoundError(
                                 ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                    case 409:
+                        throw new ConflictError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                response);
+                    case 422:
+                        throw new UnprocessableEntityError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                response);
                 }
             } catch (JsonProcessingException ignored) {
                 // unable to map error response, throwing generic error

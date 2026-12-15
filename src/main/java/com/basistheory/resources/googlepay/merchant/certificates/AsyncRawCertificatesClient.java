@@ -10,9 +10,11 @@ import com.basistheory.core.ClientOptions;
 import com.basistheory.core.MediaTypes;
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.errors.ConflictError;
 import com.basistheory.errors.ForbiddenError;
 import com.basistheory.errors.NotFoundError;
 import com.basistheory.errors.UnauthorizedError;
+import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.googlepay.merchant.certificates.requests.GooglePayMerchantCertificatesRegisterRequest;
 import com.basistheory.types.GooglePayMerchantCertificates;
 import com.basistheory.types.ProblemDetails;
@@ -116,11 +118,12 @@ public class AsyncRawCertificatesClient {
         return future;
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(String merchantId, String id) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchantCertificates>> delete(
+            String merchantId, String id) {
         return delete(merchantId, id, null);
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(
+    public CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchantCertificates>> delete(
             String merchantId, String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
@@ -143,16 +146,19 @@ public class AsyncRawCertificatesClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
         }
-        CompletableFuture<BasisTheoryApiHttpResponse<Void>> future = new CompletableFuture<>();
+        CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchantCertificates>> future = new CompletableFuture<>();
         client.newCall(okhttpRequest).enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
+                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     if (response.isSuccessful()) {
-                        future.complete(new BasisTheoryApiHttpResponse<>(null, response));
+                        future.complete(new BasisTheoryApiHttpResponse<>(
+                                ObjectMappers.JSON_MAPPER.readValue(
+                                        responseBodyString, GooglePayMerchantCertificates.class),
+                                response));
                         return;
                     }
-                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     try {
                         switch (response.code()) {
                             case 401:
@@ -268,6 +274,16 @@ public class AsyncRawCertificatesClient {
                             case 404:
                                 future.completeExceptionally(new NotFoundError(
                                         ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class),
+                                        response));
+                                return;
+                            case 409:
+                                future.completeExceptionally(new ConflictError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                        response));
+                                return;
+                            case 422:
+                                future.completeExceptionally(new UnprocessableEntityError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
                                         response));
                                 return;
                         }

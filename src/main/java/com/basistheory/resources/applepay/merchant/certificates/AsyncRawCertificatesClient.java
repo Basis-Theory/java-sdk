@@ -9,16 +9,29 @@ import com.basistheory.core.BasisTheoryException;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.MediaTypes;
 import com.basistheory.core.ObjectMappers;
+import com.basistheory.core.QueryStringMapper;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.core.pagination.SyncPagingIterable;
+import com.basistheory.errors.BadRequestError;
+import com.basistheory.errors.ConflictError;
 import com.basistheory.errors.ForbiddenError;
 import com.basistheory.errors.NotFoundError;
 import com.basistheory.errors.UnauthorizedError;
+import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.applepay.merchant.certificates.requests.ApplePayMerchantCertificatesRegisterRequest;
+import com.basistheory.resources.applepay.merchant.certificates.requests.CertificatesListRequest;
 import com.basistheory.types.ApplePayMerchantCertificates;
+import com.basistheory.types.ApplePayMerchantCertificatesApplePayMerchantListResponse;
+import com.basistheory.types.ApplePayMerchantListPagination;
 import com.basistheory.types.ProblemDetails;
+import com.basistheory.types.ValidationProblemDetails;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Headers;
@@ -116,11 +129,12 @@ public class AsyncRawCertificatesClient {
         return future;
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(String merchantId, String id) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<ApplePayMerchantCertificates>> delete(
+            String merchantId, String id) {
         return delete(merchantId, id, null);
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(
+    public CompletableFuture<BasisTheoryApiHttpResponse<ApplePayMerchantCertificates>> delete(
             String merchantId, String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
@@ -143,18 +157,144 @@ public class AsyncRawCertificatesClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
         }
-        CompletableFuture<BasisTheoryApiHttpResponse<Void>> future = new CompletableFuture<>();
+        CompletableFuture<BasisTheoryApiHttpResponse<ApplePayMerchantCertificates>> future = new CompletableFuture<>();
         client.newCall(okhttpRequest).enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
+                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     if (response.isSuccessful()) {
-                        future.complete(new BasisTheoryApiHttpResponse<>(null, response));
+                        future.complete(new BasisTheoryApiHttpResponse<>(
+                                ObjectMappers.JSON_MAPPER.readValue(
+                                        responseBodyString, ApplePayMerchantCertificates.class),
+                                response));
                         return;
                     }
-                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     try {
                         switch (response.code()) {
+                            case 401:
+                                future.completeExceptionally(new UnauthorizedError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                        response));
+                                return;
+                            case 403:
+                                future.completeExceptionally(new ForbiddenError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                        response));
+                                return;
+                            case 404:
+                                future.completeExceptionally(new NotFoundError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class),
+                                        response));
+                                return;
+                        }
+                    } catch (JsonProcessingException ignored) {
+                        // unable to map error response, throwing generic error
+                    }
+                    Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+                    future.completeExceptionally(new BasisTheoryApiApiException(
+                            "Error with status code " + response.code(), response.code(), errorBody, response));
+                    return;
+                } catch (IOException e) {
+                    future.completeExceptionally(new BasisTheoryException("Network error executing HTTP request", e));
+                }
+            }
+
+            @Override
+            public void onFailure(@NotNull Call call, @NotNull IOException e) {
+                future.completeExceptionally(new BasisTheoryException("Network error executing HTTP request", e));
+            }
+        });
+        return future;
+    }
+
+    public CompletableFuture<BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchantCertificates>>> list(
+            String merchantId) {
+        return list(merchantId, CertificatesListRequest.builder().build());
+    }
+
+    public CompletableFuture<BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchantCertificates>>> list(
+            String merchantId, RequestOptions requestOptions) {
+        return list(merchantId, CertificatesListRequest.builder().build(), requestOptions);
+    }
+
+    public CompletableFuture<BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchantCertificates>>> list(
+            String merchantId, CertificatesListRequest request) {
+        return list(merchantId, request, null);
+    }
+
+    public CompletableFuture<BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchantCertificates>>> list(
+            String merchantId, CertificatesListRequest request, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("apple-pay/merchant-registration")
+                .addPathSegment(merchantId)
+                .addPathSegments("certificates");
+        if (request.getStart().isPresent()) {
+            QueryStringMapper.addQueryParameter(
+                    httpUrl, "start", request.getStart().get(), false);
+        }
+        if (request.getSize().isPresent()) {
+            QueryStringMapper.addQueryParameter(
+                    httpUrl, "size", request.getSize().get(), false);
+        }
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request.Builder _requestBuilder = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json");
+        Request okhttpRequest = _requestBuilder.build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        CompletableFuture<BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchantCertificates>>> future =
+                new CompletableFuture<>();
+        client.newCall(okhttpRequest).enqueue(new Callback() {
+            @Override
+            public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
+                try (ResponseBody responseBody = response.body()) {
+                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+                    if (response.isSuccessful()) {
+                        ApplePayMerchantCertificatesApplePayMerchantListResponse parsedResponse =
+                                ObjectMappers.JSON_MAPPER.readValue(
+                                        responseBodyString,
+                                        ApplePayMerchantCertificatesApplePayMerchantListResponse.class);
+                        Optional<String> startingAfter =
+                                parsedResponse.getPagination().flatMap(ApplePayMerchantListPagination::getNext);
+                        CertificatesListRequest nextRequest = CertificatesListRequest.builder()
+                                .from(request)
+                                .start(startingAfter)
+                                .build();
+                        List<ApplePayMerchantCertificates> result =
+                                parsedResponse.getData().orElse(Collections.emptyList());
+                        future.complete(new BasisTheoryApiHttpResponse<>(
+                                new SyncPagingIterable<ApplePayMerchantCertificates>(
+                                        startingAfter.isPresent(), result, parsedResponse, () -> {
+                                            try {
+                                                return list(merchantId, nextRequest, requestOptions)
+                                                        .get()
+                                                        .body();
+                                            } catch (InterruptedException | ExecutionException e) {
+                                                throw new RuntimeException(e);
+                                            }
+                                        }),
+                                response));
+                        return;
+                    }
+                    try {
+                        switch (response.code()) {
+                            case 400:
+                                future.completeExceptionally(new BadRequestError(
+                                        ObjectMappers.JSON_MAPPER.readValue(
+                                                responseBodyString, ValidationProblemDetails.class),
+                                        response));
+                                return;
                             case 401:
                                 future.completeExceptionally(new UnauthorizedError(
                                         ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
@@ -254,6 +394,16 @@ public class AsyncRawCertificatesClient {
                             case 404:
                                 future.completeExceptionally(new NotFoundError(
                                         ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class),
+                                        response));
+                                return;
+                            case 409:
+                                future.completeExceptionally(new ConflictError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                        response));
+                                return;
+                            case 422:
+                                future.completeExceptionally(new UnprocessableEntityError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
                                         response));
                                 return;
                         }

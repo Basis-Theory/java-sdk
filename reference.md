@@ -6342,7 +6342,7 @@ client.applePay().merchant().get("id");
 </dl>
 </details>
 
-<details><summary><code>client.applePay.merchant.delete(id)</code></summary>
+<details><summary><code>client.applePay.merchant.delete(id) -> ApplePayMerchant</code></summary>
 <dl>
 <dd>
 
@@ -6371,6 +6371,60 @@ client.applePay().merchant().delete("id");
 <dd>
 
 **id:** `String` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.applePay.merchant.list() -> SyncPagingIterable&amp;lt;ApplePayMerchant&amp;gt;</code></summary>
+<dl>
+<dd>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.applePay().merchant().list(
+    MerchantListRequest
+        .builder()
+        .start("start")
+        .size(1)
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**start:** `Optional<String>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `Optional<Integer>` 
     
 </dd>
 </dl>
@@ -6587,7 +6641,7 @@ client.applePay().domain().registerAll(
 </details>
 
 ## ApplePay Session
-<details><summary><code>client.applePay.session.create(request) -> String</code></summary>
+<details><summary><code>client.applePay.session.create(request) -> Map&amp;lt;String, Object&amp;gt;</code></summary>
 <dl>
 <dd>
 
@@ -6704,7 +6758,7 @@ client.applePay().merchant().certificates().get("merchantId", "id");
 </dl>
 </details>
 
-<details><summary><code>client.applePay.merchant.certificates.delete(merchantId, id)</code></summary>
+<details><summary><code>client.applePay.merchant.certificates.delete(merchantId, id) -> ApplePayMerchantCertificates</code></summary>
 <dl>
 <dd>
 
@@ -6741,6 +6795,69 @@ client.applePay().merchant().certificates().delete("merchantId", "id");
 <dd>
 
 **id:** `String` 
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.applePay.merchant.certificates.list(merchantId) -> SyncPagingIterable&amp;lt;ApplePayMerchantCertificates&amp;gt;</code></summary>
+<dl>
+<dd>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```java
+client.applePay().merchant().certificates().list(
+    "merchantId",
+    CertificatesListRequest
+        .builder()
+        .start("start")
+        .size(1)
+        .build()
+);
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**merchantId:** `String` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**start:** `Optional<String>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `Optional<Integer>` 
     
 </dd>
 </dl>
@@ -6921,7 +7038,7 @@ client.googlePay().merchant().get("id");
 </dl>
 </details>
 
-<details><summary><code>client.googlePay.merchant.delete(id)</code></summary>
+<details><summary><code>client.googlePay.merchant.delete(id) -> GooglePayMerchant</code></summary>
 <dl>
 <dd>
 
@@ -7054,7 +7171,7 @@ client.googlePay().merchant().certificates().get("merchantId", "id");
 </dl>
 </details>
 
-<details><summary><code>client.googlePay.merchant.certificates.delete(merchantId, id)</code></summary>
+<details><summary><code>client.googlePay.merchant.certificates.delete(merchantId, id) -> GooglePayMerchantCertificates</code></summary>
 <dl>
 <dd>
 

@@ -39,12 +39,12 @@ public class MerchantClient {
         return this.rawClient.get(id, requestOptions).body();
     }
 
-    public void delete(String id) {
-        this.rawClient.delete(id).body();
+    public GooglePayMerchant delete(String id) {
+        return this.rawClient.delete(id).body();
     }
 
-    public void delete(String id, RequestOptions requestOptions) {
-        this.rawClient.delete(id, requestOptions).body();
+    public GooglePayMerchant delete(String id, RequestOptions requestOptions) {
+        return this.rawClient.delete(id, requestOptions).body();
     }
 
     public GooglePayMerchant create() {

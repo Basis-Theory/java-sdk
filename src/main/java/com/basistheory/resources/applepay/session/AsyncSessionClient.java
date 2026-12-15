@@ -6,6 +6,7 @@ package com.basistheory.resources.applepay.session;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.resources.applepay.session.requests.ApplePaySessionRequest;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 public class AsyncSessionClient {
@@ -25,19 +26,20 @@ public class AsyncSessionClient {
         return this.rawClient;
     }
 
-    public CompletableFuture<String> create() {
+    public CompletableFuture<Map<String, Object>> create() {
         return this.rawClient.create().thenApply(response -> response.body());
     }
 
-    public CompletableFuture<String> create(RequestOptions requestOptions) {
+    public CompletableFuture<Map<String, Object>> create(RequestOptions requestOptions) {
         return this.rawClient.create(requestOptions).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<String> create(ApplePaySessionRequest request) {
+    public CompletableFuture<Map<String, Object>> create(ApplePaySessionRequest request) {
         return this.rawClient.create(request).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<String> create(ApplePaySessionRequest request, RequestOptions requestOptions) {
+    public CompletableFuture<Map<String, Object>> create(
+            ApplePaySessionRequest request, RequestOptions requestOptions) {
         return this.rawClient.create(request, requestOptions).thenApply(response -> response.body());
     }
 }

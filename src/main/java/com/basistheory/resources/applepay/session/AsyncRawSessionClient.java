@@ -12,13 +12,16 @@ import com.basistheory.core.ObjectMappers;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.errors.BadRequestError;
 import com.basistheory.errors.ForbiddenError;
+import com.basistheory.errors.ServiceUnavailableError;
 import com.basistheory.errors.UnauthorizedError;
 import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.applepay.session.requests.ApplePaySessionRequest;
 import com.basistheory.types.ProblemDetails;
 import com.basistheory.types.ValidationProblemDetails;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -38,19 +41,19 @@ public class AsyncRawSessionClient {
         this.clientOptions = clientOptions;
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<String>> create() {
+    public CompletableFuture<BasisTheoryApiHttpResponse<Map<String, Object>>> create() {
         return create(ApplePaySessionRequest.builder().build());
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<String>> create(RequestOptions requestOptions) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<Map<String, Object>>> create(RequestOptions requestOptions) {
         return create(ApplePaySessionRequest.builder().build(), requestOptions);
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<String>> create(ApplePaySessionRequest request) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<Map<String, Object>>> create(ApplePaySessionRequest request) {
         return create(request, null);
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<String>> create(
+    public CompletableFuture<BasisTheoryApiHttpResponse<Map<String, Object>>> create(
             ApplePaySessionRequest request, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
@@ -78,7 +81,7 @@ public class AsyncRawSessionClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
         }
-        CompletableFuture<BasisTheoryApiHttpResponse<String>> future = new CompletableFuture<>();
+        CompletableFuture<BasisTheoryApiHttpResponse<Map<String, Object>>> future = new CompletableFuture<>();
         client.newCall(okhttpRequest).enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
@@ -86,7 +89,9 @@ public class AsyncRawSessionClient {
                     String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     if (response.isSuccessful()) {
                         future.complete(new BasisTheoryApiHttpResponse<>(
-                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, String.class), response));
+                                ObjectMappers.JSON_MAPPER.readValue(
+                                        responseBodyString, new TypeReference<Map<String, Object>>() {}),
+                                response));
                         return;
                     }
                     try {
@@ -109,6 +114,11 @@ public class AsyncRawSessionClient {
                                 return;
                             case 422:
                                 future.completeExceptionally(new UnprocessableEntityError(
+                                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                        response));
+                                return;
+                            case 503:
+                                future.completeExceptionally(new ServiceUnavailableError(
                                         ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
                                         response));
                                 return;

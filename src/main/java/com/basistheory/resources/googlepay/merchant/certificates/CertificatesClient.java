@@ -33,12 +33,12 @@ public class CertificatesClient {
         return this.rawClient.get(merchantId, id, requestOptions).body();
     }
 
-    public void delete(String merchantId, String id) {
-        this.rawClient.delete(merchantId, id).body();
+    public GooglePayMerchantCertificates delete(String merchantId, String id) {
+        return this.rawClient.delete(merchantId, id).body();
     }
 
-    public void delete(String merchantId, String id, RequestOptions requestOptions) {
-        this.rawClient.delete(merchantId, id, requestOptions).body();
+    public GooglePayMerchantCertificates delete(String merchantId, String id, RequestOptions requestOptions) {
+        return this.rawClient.delete(merchantId, id, requestOptions).body();
     }
 
     public GooglePayMerchantCertificates create(String merchantId) {

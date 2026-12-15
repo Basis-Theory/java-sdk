@@ -6,6 +6,7 @@ package com.basistheory.resources.applepay.session;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.resources.applepay.session.requests.ApplePaySessionRequest;
+import java.util.Map;
 
 public class SessionClient {
     protected final ClientOptions clientOptions;
@@ -24,19 +25,19 @@ public class SessionClient {
         return this.rawClient;
     }
 
-    public String create() {
+    public Map<String, Object> create() {
         return this.rawClient.create().body();
     }
 
-    public String create(RequestOptions requestOptions) {
+    public Map<String, Object> create(RequestOptions requestOptions) {
         return this.rawClient.create(requestOptions).body();
     }
 
-    public String create(ApplePaySessionRequest request) {
+    public Map<String, Object> create(ApplePaySessionRequest request) {
         return this.rawClient.create(request).body();
     }
 
-    public String create(ApplePaySessionRequest request, RequestOptions requestOptions) {
+    public Map<String, Object> create(ApplePaySessionRequest request, RequestOptions requestOptions) {
         return this.rawClient.create(request, requestOptions).body();
     }
 }

@@ -89,11 +89,11 @@ public class RawMerchantClient {
         }
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String id) {
+    public BasisTheoryApiHttpResponse<GooglePayMerchant> delete(String id) {
         return delete(id, null);
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String id, RequestOptions requestOptions) {
+    public BasisTheoryApiHttpResponse<GooglePayMerchant> delete(String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
                 .addPathSegments("google-pay/merchant-registration")
@@ -115,10 +115,11 @@ public class RawMerchantClient {
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
-            if (response.isSuccessful()) {
-                return new BasisTheoryApiHttpResponse<>(null, response);
-            }
             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new BasisTheoryApiHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, GooglePayMerchant.class), response);
+            }
             try {
                 switch (response.code()) {
                     case 401:
