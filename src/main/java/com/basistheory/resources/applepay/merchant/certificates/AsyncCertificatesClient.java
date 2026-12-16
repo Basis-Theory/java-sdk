@@ -5,7 +5,9 @@ package com.basistheory.resources.applepay.merchant.certificates;
 
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.core.pagination.SyncPagingIterable;
 import com.basistheory.resources.applepay.merchant.certificates.requests.ApplePayMerchantCertificatesRegisterRequest;
+import com.basistheory.resources.applepay.merchant.certificates.requests.CertificatesListRequest;
 import com.basistheory.types.ApplePayMerchantCertificates;
 import java.util.concurrent.CompletableFuture;
 
@@ -35,12 +37,32 @@ public class AsyncCertificatesClient {
         return this.rawClient.get(merchantId, id, requestOptions).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String merchantId, String id) {
+    public CompletableFuture<ApplePayMerchantCertificates> delete(String merchantId, String id) {
         return this.rawClient.delete(merchantId, id).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String merchantId, String id, RequestOptions requestOptions) {
+    public CompletableFuture<ApplePayMerchantCertificates> delete(
+            String merchantId, String id, RequestOptions requestOptions) {
         return this.rawClient.delete(merchantId, id, requestOptions).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchantCertificates>> list(String merchantId) {
+        return this.rawClient.list(merchantId).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchantCertificates>> list(
+            String merchantId, RequestOptions requestOptions) {
+        return this.rawClient.list(merchantId, requestOptions).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchantCertificates>> list(
+            String merchantId, CertificatesListRequest request) {
+        return this.rawClient.list(merchantId, request).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchantCertificates>> list(
+            String merchantId, CertificatesListRequest request, RequestOptions requestOptions) {
+        return this.rawClient.list(merchantId, request, requestOptions).thenApply(response -> response.body());
     }
 
     public CompletableFuture<ApplePayMerchantCertificates> create(

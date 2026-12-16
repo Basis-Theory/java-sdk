@@ -112,11 +112,12 @@ public class AsyncRawMerchantClient {
         return future;
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(String id) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchant>> delete(String id) {
         return delete(id, null);
     }
 
-    public CompletableFuture<BasisTheoryApiHttpResponse<Void>> delete(String id, RequestOptions requestOptions) {
+    public CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchant>> delete(
+            String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
                 .addPathSegments("google-pay/merchant-registration")
@@ -136,16 +137,18 @@ public class AsyncRawMerchantClient {
         if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
             client = clientOptions.httpClientWithTimeout(requestOptions);
         }
-        CompletableFuture<BasisTheoryApiHttpResponse<Void>> future = new CompletableFuture<>();
+        CompletableFuture<BasisTheoryApiHttpResponse<GooglePayMerchant>> future = new CompletableFuture<>();
         client.newCall(okhttpRequest).enqueue(new Callback() {
             @Override
             public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
                 try (ResponseBody responseBody = response.body()) {
+                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     if (response.isSuccessful()) {
-                        future.complete(new BasisTheoryApiHttpResponse<>(null, response));
+                        future.complete(new BasisTheoryApiHttpResponse<>(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, GooglePayMerchant.class),
+                                response));
                         return;
                     }
-                    String responseBodyString = responseBody != null ? responseBody.string() : "{}";
                     try {
                         switch (response.code()) {
                             case 401:

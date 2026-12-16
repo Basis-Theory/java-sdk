@@ -12,13 +12,16 @@ import com.basistheory.core.ObjectMappers;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.errors.BadRequestError;
 import com.basistheory.errors.ForbiddenError;
+import com.basistheory.errors.ServiceUnavailableError;
 import com.basistheory.errors.UnauthorizedError;
 import com.basistheory.errors.UnprocessableEntityError;
 import com.basistheory.resources.applepay.session.requests.ApplePaySessionRequest;
 import com.basistheory.types.ProblemDetails;
 import com.basistheory.types.ValidationProblemDetails;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.io.IOException;
+import java.util.Map;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -34,19 +37,20 @@ public class RawSessionClient {
         this.clientOptions = clientOptions;
     }
 
-    public BasisTheoryApiHttpResponse<String> create() {
+    public BasisTheoryApiHttpResponse<Map<String, Object>> create() {
         return create(ApplePaySessionRequest.builder().build());
     }
 
-    public BasisTheoryApiHttpResponse<String> create(RequestOptions requestOptions) {
+    public BasisTheoryApiHttpResponse<Map<String, Object>> create(RequestOptions requestOptions) {
         return create(ApplePaySessionRequest.builder().build(), requestOptions);
     }
 
-    public BasisTheoryApiHttpResponse<String> create(ApplePaySessionRequest request) {
+    public BasisTheoryApiHttpResponse<Map<String, Object>> create(ApplePaySessionRequest request) {
         return create(request, null);
     }
 
-    public BasisTheoryApiHttpResponse<String> create(ApplePaySessionRequest request, RequestOptions requestOptions) {
+    public BasisTheoryApiHttpResponse<Map<String, Object>> create(
+            ApplePaySessionRequest request, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
                 .addPathSegments("apple-pay/session");
@@ -78,7 +82,9 @@ public class RawSessionClient {
             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
             if (response.isSuccessful()) {
                 return new BasisTheoryApiHttpResponse<>(
-                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, String.class), response);
+                        ObjectMappers.JSON_MAPPER.readValue(
+                                responseBodyString, new TypeReference<Map<String, Object>>() {}),
+                        response);
             }
             try {
                 switch (response.code()) {
@@ -96,6 +102,10 @@ public class RawSessionClient {
                                 response);
                     case 422:
                         throw new UnprocessableEntityError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                response);
+                    case 503:
+                        throw new ServiceUnavailableError(
                                 ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
                                 response);
                 }

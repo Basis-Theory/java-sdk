@@ -5,7 +5,9 @@ package com.basistheory.resources.applepay.merchant.certificates;
 
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.core.pagination.SyncPagingIterable;
 import com.basistheory.resources.applepay.merchant.certificates.requests.ApplePayMerchantCertificatesRegisterRequest;
+import com.basistheory.resources.applepay.merchant.certificates.requests.CertificatesListRequest;
 import com.basistheory.types.ApplePayMerchantCertificates;
 
 public class CertificatesClient {
@@ -33,12 +35,29 @@ public class CertificatesClient {
         return this.rawClient.get(merchantId, id, requestOptions).body();
     }
 
-    public void delete(String merchantId, String id) {
-        this.rawClient.delete(merchantId, id).body();
+    public ApplePayMerchantCertificates delete(String merchantId, String id) {
+        return this.rawClient.delete(merchantId, id).body();
     }
 
-    public void delete(String merchantId, String id, RequestOptions requestOptions) {
-        this.rawClient.delete(merchantId, id, requestOptions).body();
+    public ApplePayMerchantCertificates delete(String merchantId, String id, RequestOptions requestOptions) {
+        return this.rawClient.delete(merchantId, id, requestOptions).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchantCertificates> list(String merchantId) {
+        return this.rawClient.list(merchantId).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchantCertificates> list(String merchantId, RequestOptions requestOptions) {
+        return this.rawClient.list(merchantId, requestOptions).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchantCertificates> list(String merchantId, CertificatesListRequest request) {
+        return this.rawClient.list(merchantId, request).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchantCertificates> list(
+            String merchantId, CertificatesListRequest request, RequestOptions requestOptions) {
+        return this.rawClient.list(merchantId, request, requestOptions).body();
     }
 
     public ApplePayMerchantCertificates create(String merchantId, ApplePayMerchantCertificatesRegisterRequest request) {

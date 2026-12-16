@@ -35,11 +35,12 @@ public class AsyncCertificatesClient {
         return this.rawClient.get(merchantId, id, requestOptions).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String merchantId, String id) {
+    public CompletableFuture<GooglePayMerchantCertificates> delete(String merchantId, String id) {
         return this.rawClient.delete(merchantId, id).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String merchantId, String id, RequestOptions requestOptions) {
+    public CompletableFuture<GooglePayMerchantCertificates> delete(
+            String merchantId, String id, RequestOptions requestOptions) {
         return this.rawClient.delete(merchantId, id, requestOptions).thenApply(response -> response.body());
     }
 

@@ -6,8 +6,10 @@ package com.basistheory.resources.applepay.merchant;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.core.Suppliers;
+import com.basistheory.core.pagination.SyncPagingIterable;
 import com.basistheory.resources.applepay.merchant.certificates.AsyncCertificatesClient;
 import com.basistheory.resources.applepay.merchant.requests.ApplePayMerchantRegisterRequest;
+import com.basistheory.resources.applepay.merchant.requests.MerchantListRequest;
 import com.basistheory.types.ApplePayMerchant;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -40,12 +42,29 @@ public class AsyncMerchantClient {
         return this.rawClient.get(id, requestOptions).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String id) {
+    public CompletableFuture<ApplePayMerchant> delete(String id) {
         return this.rawClient.delete(id).thenApply(response -> response.body());
     }
 
-    public CompletableFuture<Void> delete(String id, RequestOptions requestOptions) {
+    public CompletableFuture<ApplePayMerchant> delete(String id, RequestOptions requestOptions) {
         return this.rawClient.delete(id, requestOptions).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchant>> list() {
+        return this.rawClient.list().thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchant>> list(RequestOptions requestOptions) {
+        return this.rawClient.list(requestOptions).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchant>> list(MerchantListRequest request) {
+        return this.rawClient.list(request).thenApply(response -> response.body());
+    }
+
+    public CompletableFuture<SyncPagingIterable<ApplePayMerchant>> list(
+            MerchantListRequest request, RequestOptions requestOptions) {
+        return this.rawClient.list(request, requestOptions).thenApply(response -> response.body());
     }
 
     public CompletableFuture<ApplePayMerchant> create() {

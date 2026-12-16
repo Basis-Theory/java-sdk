@@ -6,8 +6,10 @@ package com.basistheory.resources.applepay.merchant;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.RequestOptions;
 import com.basistheory.core.Suppliers;
+import com.basistheory.core.pagination.SyncPagingIterable;
 import com.basistheory.resources.applepay.merchant.certificates.CertificatesClient;
 import com.basistheory.resources.applepay.merchant.requests.ApplePayMerchantRegisterRequest;
+import com.basistheory.resources.applepay.merchant.requests.MerchantListRequest;
 import com.basistheory.types.ApplePayMerchant;
 import java.util.function.Supplier;
 
@@ -39,12 +41,28 @@ public class MerchantClient {
         return this.rawClient.get(id, requestOptions).body();
     }
 
-    public void delete(String id) {
-        this.rawClient.delete(id).body();
+    public ApplePayMerchant delete(String id) {
+        return this.rawClient.delete(id).body();
     }
 
-    public void delete(String id, RequestOptions requestOptions) {
-        this.rawClient.delete(id, requestOptions).body();
+    public ApplePayMerchant delete(String id, RequestOptions requestOptions) {
+        return this.rawClient.delete(id, requestOptions).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchant> list() {
+        return this.rawClient.list().body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchant> list(RequestOptions requestOptions) {
+        return this.rawClient.list(requestOptions).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchant> list(MerchantListRequest request) {
+        return this.rawClient.list(request).body();
+    }
+
+    public SyncPagingIterable<ApplePayMerchant> list(MerchantListRequest request, RequestOptions requestOptions) {
+        return this.rawClient.list(request, requestOptions).body();
     }
 
     public ApplePayMerchant create() {

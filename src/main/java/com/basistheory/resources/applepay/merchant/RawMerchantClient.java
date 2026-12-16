@@ -9,15 +9,25 @@ import com.basistheory.core.BasisTheoryException;
 import com.basistheory.core.ClientOptions;
 import com.basistheory.core.MediaTypes;
 import com.basistheory.core.ObjectMappers;
+import com.basistheory.core.QueryStringMapper;
 import com.basistheory.core.RequestOptions;
+import com.basistheory.core.pagination.SyncPagingIterable;
+import com.basistheory.errors.BadRequestError;
 import com.basistheory.errors.ForbiddenError;
 import com.basistheory.errors.NotFoundError;
 import com.basistheory.errors.UnauthorizedError;
 import com.basistheory.resources.applepay.merchant.requests.ApplePayMerchantRegisterRequest;
+import com.basistheory.resources.applepay.merchant.requests.MerchantListRequest;
 import com.basistheory.types.ApplePayMerchant;
+import com.basistheory.types.ApplePayMerchantApplePayMerchantListResponse;
+import com.basistheory.types.ApplePayMerchantListPagination;
 import com.basistheory.types.ProblemDetails;
+import com.basistheory.types.ValidationProblemDetails;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -89,11 +99,11 @@ public class RawMerchantClient {
         }
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String id) {
+    public BasisTheoryApiHttpResponse<ApplePayMerchant> delete(String id) {
         return delete(id, null);
     }
 
-    public BasisTheoryApiHttpResponse<Void> delete(String id, RequestOptions requestOptions) {
+    public BasisTheoryApiHttpResponse<ApplePayMerchant> delete(String id, RequestOptions requestOptions) {
         HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
                 .newBuilder()
                 .addPathSegments("apple-pay/merchant-registration")
@@ -115,10 +125,11 @@ public class RawMerchantClient {
         }
         try (Response response = client.newCall(okhttpRequest).execute()) {
             ResponseBody responseBody = response.body();
-            if (response.isSuccessful()) {
-                return new BasisTheoryApiHttpResponse<>(null, response);
-            }
             String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                return new BasisTheoryApiHttpResponse<>(
+                        ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ApplePayMerchant.class), response);
+            }
             try {
                 switch (response.code()) {
                     case 401:
@@ -132,6 +143,92 @@ public class RawMerchantClient {
                     case 404:
                         throw new NotFoundError(
                                 ObjectMappers.JSON_MAPPER.readValue(responseBodyString, Object.class), response);
+                }
+            } catch (JsonProcessingException ignored) {
+                // unable to map error response, throwing generic error
+            }
+            Object errorBody = ObjectMappers.parseErrorBody(responseBodyString);
+            throw new BasisTheoryApiApiException(
+                    "Error with status code " + response.code(), response.code(), errorBody, response);
+        } catch (IOException e) {
+            throw new BasisTheoryException("Network error executing HTTP request", e);
+        }
+    }
+
+    public BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchant>> list() {
+        return list(MerchantListRequest.builder().build());
+    }
+
+    public BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchant>> list(RequestOptions requestOptions) {
+        return list(MerchantListRequest.builder().build(), requestOptions);
+    }
+
+    public BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchant>> list(MerchantListRequest request) {
+        return list(request, null);
+    }
+
+    public BasisTheoryApiHttpResponse<SyncPagingIterable<ApplePayMerchant>> list(
+            MerchantListRequest request, RequestOptions requestOptions) {
+        HttpUrl.Builder httpUrl = HttpUrl.parse(this.clientOptions.environment().getUrl())
+                .newBuilder()
+                .addPathSegments("apple-pay/merchant-registration");
+        if (request.getStart().isPresent()) {
+            QueryStringMapper.addQueryParameter(
+                    httpUrl, "start", request.getStart().get(), false);
+        }
+        if (request.getSize().isPresent()) {
+            QueryStringMapper.addQueryParameter(
+                    httpUrl, "size", request.getSize().get(), false);
+        }
+        if (requestOptions != null) {
+            requestOptions.getQueryParameters().forEach((_key, _value) -> {
+                httpUrl.addQueryParameter(_key, _value);
+            });
+        }
+        Request.Builder _requestBuilder = new Request.Builder()
+                .url(httpUrl.build())
+                .method("GET", null)
+                .headers(Headers.of(clientOptions.headers(requestOptions)))
+                .addHeader("Accept", "application/json");
+        Request okhttpRequest = _requestBuilder.build();
+        OkHttpClient client = clientOptions.httpClient();
+        if (requestOptions != null && requestOptions.getTimeout().isPresent()) {
+            client = clientOptions.httpClientWithTimeout(requestOptions);
+        }
+        try (Response response = client.newCall(okhttpRequest).execute()) {
+            ResponseBody responseBody = response.body();
+            String responseBodyString = responseBody != null ? responseBody.string() : "{}";
+            if (response.isSuccessful()) {
+                ApplePayMerchantApplePayMerchantListResponse parsedResponse = ObjectMappers.JSON_MAPPER.readValue(
+                        responseBodyString, ApplePayMerchantApplePayMerchantListResponse.class);
+                Optional<String> startingAfter =
+                        parsedResponse.getPagination().flatMap(ApplePayMerchantListPagination::getNext);
+                MerchantListRequest nextRequest = MerchantListRequest.builder()
+                        .from(request)
+                        .start(startingAfter)
+                        .build();
+                List<ApplePayMerchant> result = parsedResponse.getData().orElse(Collections.emptyList());
+                return new BasisTheoryApiHttpResponse<>(
+                        new SyncPagingIterable<ApplePayMerchant>(
+                                startingAfter.isPresent(), result, parsedResponse, () -> list(
+                                                nextRequest, requestOptions)
+                                        .body()),
+                        response);
+            }
+            try {
+                switch (response.code()) {
+                    case 400:
+                        throw new BadRequestError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ValidationProblemDetails.class),
+                                response);
+                    case 401:
+                        throw new UnauthorizedError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                response);
+                    case 403:
+                        throw new ForbiddenError(
+                                ObjectMappers.JSON_MAPPER.readValue(responseBodyString, ProblemDetails.class),
+                                response);
                 }
             } catch (JsonProcessingException ignored) {
                 // unable to map error response, throwing generic error
