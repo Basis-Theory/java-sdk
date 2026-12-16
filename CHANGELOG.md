@@ -1,3 +1,18 @@
+## [10.0.0](https://github.com/Basis-Theory/java-sdk/compare/9.2.0...10.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ENG-15070:** the four Apple Pay and Google Pay merchant and certificate delete methods now return
+the deleted ApplePayMerchant, ApplePayMerchantCertificates, GooglePayMerchant or
+GooglePayMerchantCertificates instead of void, and applePay.session.create now
+returns Map<String, Object> instead of String.
+
+### Features
+
+* **ENG-15070:** fix Apple Pay and Google Pay response mismatches ([#151](https://github.com/Basis-Theory/java-sdk/issues/151)) ([f54907b](https://github.com/Basis-Theory/java-sdk/commit/f54907b30d47d633f3a8f660fd2abfad55569723))
+
+
 ## [9.2.0](https://github.com/Basis-Theory/java-sdk/compare/9.1.1...9.2.0) (2026-12-08)
 
 
