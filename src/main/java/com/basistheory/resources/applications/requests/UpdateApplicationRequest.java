@@ -5,6 +5,7 @@ package com.basistheory.resources.applications.requests;
 
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.types.AccessRule;
+import com.basistheory.types.IpAllowlistEntry;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -29,16 +30,20 @@ public final class UpdateApplicationRequest {
 
     private final Optional<List<AccessRule>> rules;
 
+    private final Optional<List<IpAllowlistEntry>> ipAllowlist;
+
     private final Map<String, Object> additionalProperties;
 
     private UpdateApplicationRequest(
             String name,
             Optional<List<String>> permissions,
             Optional<List<AccessRule>> rules,
+            Optional<List<IpAllowlistEntry>> ipAllowlist,
             Map<String, Object> additionalProperties) {
         this.name = name;
         this.permissions = permissions;
         this.rules = rules;
+        this.ipAllowlist = ipAllowlist;
         this.additionalProperties = additionalProperties;
     }
 
@@ -57,6 +62,11 @@ public final class UpdateApplicationRequest {
         return rules;
     }
 
+    @JsonProperty("ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getIpAllowlist() {
+        return ipAllowlist;
+    }
+
     @java.lang.Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -69,12 +79,15 @@ public final class UpdateApplicationRequest {
     }
 
     private boolean equalTo(UpdateApplicationRequest other) {
-        return name.equals(other.name) && permissions.equals(other.permissions) && rules.equals(other.rules);
+        return name.equals(other.name)
+                && permissions.equals(other.permissions)
+                && rules.equals(other.rules)
+                && ipAllowlist.equals(other.ipAllowlist);
     }
 
     @java.lang.Override
     public int hashCode() {
-        return Objects.hash(this.name, this.permissions, this.rules);
+        return Objects.hash(this.name, this.permissions, this.rules, this.ipAllowlist);
     }
 
     @java.lang.Override
@@ -106,11 +119,17 @@ public final class UpdateApplicationRequest {
         _FinalStage rules(Optional<List<AccessRule>> rules);
 
         _FinalStage rules(List<AccessRule> rules);
+
+        _FinalStage ipAllowlist(Optional<List<IpAllowlistEntry>> ipAllowlist);
+
+        _FinalStage ipAllowlist(List<IpAllowlistEntry> ipAllowlist);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Builder implements NameStage, _FinalStage {
         private String name;
+
+        private Optional<List<IpAllowlistEntry>> ipAllowlist = Optional.empty();
 
         private Optional<List<AccessRule>> rules = Optional.empty();
 
@@ -126,6 +145,7 @@ public final class UpdateApplicationRequest {
             name(other.getName());
             permissions(other.getPermissions());
             rules(other.getRules());
+            ipAllowlist(other.getIpAllowlist());
             return this;
         }
 
@@ -133,6 +153,19 @@ public final class UpdateApplicationRequest {
         @JsonSetter("name")
         public _FinalStage name(@NotNull String name) {
             this.name = Objects.requireNonNull(name, "name must not be null");
+            return this;
+        }
+
+        @java.lang.Override
+        public _FinalStage ipAllowlist(List<IpAllowlistEntry> ipAllowlist) {
+            this.ipAllowlist = Optional.ofNullable(ipAllowlist);
+            return this;
+        }
+
+        @java.lang.Override
+        @JsonSetter(value = "ip_allowlist", nulls = Nulls.SKIP)
+        public _FinalStage ipAllowlist(Optional<List<IpAllowlistEntry>> ipAllowlist) {
+            this.ipAllowlist = ipAllowlist;
             return this;
         }
 
@@ -164,7 +197,7 @@ public final class UpdateApplicationRequest {
 
         @java.lang.Override
         public UpdateApplicationRequest build() {
-            return new UpdateApplicationRequest(name, permissions, rules, additionalProperties);
+            return new UpdateApplicationRequest(name, permissions, rules, ipAllowlist, additionalProperties);
         }
 
         @java.lang.Override

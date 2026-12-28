@@ -5,6 +5,7 @@ package com.basistheory.resources.proxies.requests;
 
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.types.Application;
+import com.basistheory.types.IpAllowlistEntry;
 import com.basistheory.types.ProxyTransform;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -46,6 +47,8 @@ public final class UpdateProxyRequest {
 
     private final Optional<Boolean> requireAuth;
 
+    private final Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist;
+
     private final Optional<Boolean> disableDetokenization;
 
     private final Map<String, Object> additionalProperties;
@@ -62,6 +65,7 @@ public final class UpdateProxyRequest {
             Optional<Application> application,
             Optional<Map<String, Optional<String>>> configuration,
             Optional<Boolean> requireAuth,
+            Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist,
             Optional<Boolean> disableDetokenization,
             Map<String, Object> additionalProperties) {
         this.name = name;
@@ -75,6 +79,7 @@ public final class UpdateProxyRequest {
         this.application = application;
         this.configuration = configuration;
         this.requireAuth = requireAuth;
+        this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
         this.disableDetokenization = disableDetokenization;
         this.additionalProperties = additionalProperties;
     }
@@ -134,6 +139,11 @@ public final class UpdateProxyRequest {
         return requireAuth;
     }
 
+    @JsonProperty("unauthenticated_ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getUnauthenticatedIpAllowlist() {
+        return unauthenticatedIpAllowlist;
+    }
+
     @JsonProperty("disable_detokenization")
     public Optional<Boolean> getDisableDetokenization() {
         return disableDetokenization;
@@ -162,6 +172,7 @@ public final class UpdateProxyRequest {
                 && application.equals(other.application)
                 && configuration.equals(other.configuration)
                 && requireAuth.equals(other.requireAuth)
+                && unauthenticatedIpAllowlist.equals(other.unauthenticatedIpAllowlist)
                 && disableDetokenization.equals(other.disableDetokenization);
     }
 
@@ -179,6 +190,7 @@ public final class UpdateProxyRequest {
                 this.application,
                 this.configuration,
                 this.requireAuth,
+                this.unauthenticatedIpAllowlist,
                 this.disableDetokenization);
     }
 
@@ -244,6 +256,10 @@ public final class UpdateProxyRequest {
 
         _FinalStage requireAuth(Boolean requireAuth);
 
+        _FinalStage unauthenticatedIpAllowlist(Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist);
+
+        _FinalStage unauthenticatedIpAllowlist(List<IpAllowlistEntry> unauthenticatedIpAllowlist);
+
         _FinalStage disableDetokenization(Optional<Boolean> disableDetokenization);
 
         _FinalStage disableDetokenization(Boolean disableDetokenization);
@@ -256,6 +272,8 @@ public final class UpdateProxyRequest {
         private String destinationUrl;
 
         private Optional<Boolean> disableDetokenization = Optional.empty();
+
+        private Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist = Optional.empty();
 
         private Optional<Boolean> requireAuth = Optional.empty();
 
@@ -293,6 +311,7 @@ public final class UpdateProxyRequest {
             application(other.getApplication());
             configuration(other.getConfiguration());
             requireAuth(other.getRequireAuth());
+            unauthenticatedIpAllowlist(other.getUnauthenticatedIpAllowlist());
             disableDetokenization(other.getDisableDetokenization());
             return this;
         }
@@ -321,6 +340,19 @@ public final class UpdateProxyRequest {
         @JsonSetter(value = "disable_detokenization", nulls = Nulls.SKIP)
         public _FinalStage disableDetokenization(Optional<Boolean> disableDetokenization) {
             this.disableDetokenization = disableDetokenization;
+            return this;
+        }
+
+        @java.lang.Override
+        public _FinalStage unauthenticatedIpAllowlist(List<IpAllowlistEntry> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = Optional.ofNullable(unauthenticatedIpAllowlist);
+            return this;
+        }
+
+        @java.lang.Override
+        @JsonSetter(value = "unauthenticated_ip_allowlist", nulls = Nulls.SKIP)
+        public _FinalStage unauthenticatedIpAllowlist(Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
             return this;
         }
 
@@ -455,6 +487,7 @@ public final class UpdateProxyRequest {
                     application,
                     configuration,
                     requireAuth,
+                    unauthenticatedIpAllowlist,
                     disableDetokenization,
                     additionalProperties);
         }

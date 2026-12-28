@@ -151,6 +151,14 @@ client.applications().create(
 <dl>
 <dd>
 
+**ipAllowlist:** `Optional<List<IpAllowlistEntry>>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **createKey:** `Optional<Boolean>` 
     
 </dd>
@@ -262,6 +270,14 @@ client.applications().update(
 <dd>
 
 **rules:** `Optional<List<AccessRule>>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ipAllowlist:** `Optional<List<IpAllowlistEntry>>` 
     
 </dd>
 </dl>
@@ -2419,6 +2435,14 @@ client.proxies().create(
 <dl>
 <dd>
 
+**unauthenticatedIpAllowlist:** `Optional<List<IpAllowlistEntry>>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **disableDetokenization:** `Optional<Boolean>` 
     
 </dd>
@@ -2602,6 +2626,14 @@ client.proxies().update(
 <dl>
 <dd>
 
+**unauthenticatedIpAllowlist:** `Optional<List<IpAllowlistEntry>>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **disableDetokenization:** `Optional<Boolean>` 
     
 </dd>
@@ -2760,6 +2792,14 @@ client.proxies().patch(
 <dd>
 
 **requireAuth:** `Optional<Boolean>` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**unauthenticatedIpAllowlist:** `Optional<List<IpAllowlistEntry>>` 
     
 </dd>
 </dl>
