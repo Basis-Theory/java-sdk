@@ -144,6 +144,9 @@ public final class UpdateProxyRequest {
         return unauthenticatedIpAllowlist;
     }
 
+    /**
+     * @return When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true, a Proxy that already has require_auth false keeps its current value, and any other Proxy gets false.
+     */
     @JsonProperty("disable_detokenization")
     public Optional<Boolean> getDisableDetokenization() {
         return disableDetokenization;
@@ -260,6 +263,9 @@ public final class UpdateProxyRequest {
 
         _FinalStage unauthenticatedIpAllowlist(List<IpAllowlistEntry> unauthenticatedIpAllowlist);
 
+        /**
+         * <p>When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true, a Proxy that already has require_auth false keeps its current value, and any other Proxy gets false.</p>
+         */
         _FinalStage disableDetokenization(Optional<Boolean> disableDetokenization);
 
         _FinalStage disableDetokenization(Boolean disableDetokenization);
@@ -330,12 +336,19 @@ public final class UpdateProxyRequest {
             return this;
         }
 
+        /**
+         * <p>When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true, a Proxy that already has require_auth false keeps its current value, and any other Proxy gets false.</p>
+         * @return Reference to {@code this} so that method calls can be chained together.
+         */
         @java.lang.Override
         public _FinalStage disableDetokenization(Boolean disableDetokenization) {
             this.disableDetokenization = Optional.ofNullable(disableDetokenization);
             return this;
         }
 
+        /**
+         * <p>When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true, a Proxy that already has require_auth false keeps its current value, and any other Proxy gets false.</p>
+         */
         @java.lang.Override
         @JsonSetter(value = "disable_detokenization", nulls = Nulls.SKIP)
         public _FinalStage disableDetokenization(Optional<Boolean> disableDetokenization) {
