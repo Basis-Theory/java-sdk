@@ -125,6 +125,9 @@ public final class PatchProxyRequest {
         return unauthenticatedIpAllowlist;
     }
 
+    /**
+     * @return When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true; otherwise the current value is kept.
+     */
     @JsonProperty("disable_detokenization")
     public Optional<Boolean> getDisableDetokenization() {
         return disableDetokenization;
@@ -334,6 +337,9 @@ public final class PatchProxyRequest {
             return this;
         }
 
+        /**
+         * <p>When true, expressions in the request body and request headers are forwarded as literal text. When omitted, a Proxy that changes to require_auth false gets true; otherwise the current value is kept.</p>
+         */
         @JsonSetter(value = "disable_detokenization", nulls = Nulls.SKIP)
         public Builder disableDetokenization(Optional<Boolean> disableDetokenization) {
             this.disableDetokenization = disableDetokenization;
