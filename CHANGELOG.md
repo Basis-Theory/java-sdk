@@ -1,3 +1,11 @@
+## [10.1.0](https://github.com/Basis-Theory/java-sdk/compare/10.0.0...10.1.0) (2026-12-28)
+
+
+### Features
+
+* **ENG-15434:** add IP allowlists for Proxies and Applications in Java SDK ([#152](https://github.com/Basis-Theory/java-sdk/issues/152)) ([12c7161](https://github.com/Basis-Theory/java-sdk/commit/12c7161987d5256fe45409f6a4eb07a199549527))
+
+
 ## [10.0.0](https://github.com/Basis-Theory/java-sdk/compare/9.2.0...10.0.0) (2026-12-16)
 
 
