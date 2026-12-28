@@ -46,6 +46,8 @@ public final class Application {
 
     private final Optional<List<AccessRule>> rules;
 
+    private final Optional<List<IpAllowlistEntry>> ipAllowlist;
+
     private final Map<String, Object> additionalProperties;
 
     private Application(
@@ -61,6 +63,7 @@ public final class Application {
             Optional<OffsetDateTime> modifiedAt,
             Optional<List<String>> permissions,
             Optional<List<AccessRule>> rules,
+            Optional<List<IpAllowlistEntry>> ipAllowlist,
             Map<String, Object> additionalProperties) {
         this.id = id;
         this.tenantId = tenantId;
@@ -74,6 +77,7 @@ public final class Application {
         this.modifiedAt = modifiedAt;
         this.permissions = permissions;
         this.rules = rules;
+        this.ipAllowlist = ipAllowlist;
         this.additionalProperties = additionalProperties;
     }
 
@@ -137,6 +141,11 @@ public final class Application {
         return rules;
     }
 
+    @JsonProperty("ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getIpAllowlist() {
+        return ipAllowlist;
+    }
+
     @java.lang.Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -160,7 +169,8 @@ public final class Application {
                 && modifiedBy.equals(other.modifiedBy)
                 && modifiedAt.equals(other.modifiedAt)
                 && permissions.equals(other.permissions)
-                && rules.equals(other.rules);
+                && rules.equals(other.rules)
+                && ipAllowlist.equals(other.ipAllowlist);
     }
 
     @java.lang.Override
@@ -177,7 +187,8 @@ public final class Application {
                 this.modifiedBy,
                 this.modifiedAt,
                 this.permissions,
-                this.rules);
+                this.rules,
+                this.ipAllowlist);
     }
 
     @java.lang.Override
@@ -215,6 +226,8 @@ public final class Application {
 
         private Optional<List<AccessRule>> rules = Optional.empty();
 
+        private Optional<List<IpAllowlistEntry>> ipAllowlist = Optional.empty();
+
         @JsonAnySetter
         private Map<String, Object> additionalProperties = new HashMap<>();
 
@@ -233,6 +246,7 @@ public final class Application {
             modifiedAt(other.getModifiedAt());
             permissions(other.getPermissions());
             rules(other.getRules());
+            ipAllowlist(other.getIpAllowlist());
             return this;
         }
 
@@ -368,6 +382,17 @@ public final class Application {
             return this;
         }
 
+        @JsonSetter(value = "ip_allowlist", nulls = Nulls.SKIP)
+        public Builder ipAllowlist(Optional<List<IpAllowlistEntry>> ipAllowlist) {
+            this.ipAllowlist = ipAllowlist;
+            return this;
+        }
+
+        public Builder ipAllowlist(List<IpAllowlistEntry> ipAllowlist) {
+            this.ipAllowlist = Optional.ofNullable(ipAllowlist);
+            return this;
+        }
+
         public Application build() {
             return new Application(
                     id,
@@ -382,6 +407,7 @@ public final class Application {
                     modifiedAt,
                     permissions,
                     rules,
+                    ipAllowlist,
                     additionalProperties);
         }
 

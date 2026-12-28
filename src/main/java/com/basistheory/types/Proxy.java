@@ -40,6 +40,8 @@ public final class Proxy {
 
     private final Optional<Boolean> requireAuth;
 
+    private final Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist;
+
     private final Optional<ProxyTransform> requestTransform;
 
     private final Optional<ProxyTransform> responseTransform;
@@ -82,6 +84,7 @@ public final class Proxy {
             Optional<String> requestReactorId,
             Optional<String> responseReactorId,
             Optional<Boolean> requireAuth,
+            Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist,
             Optional<ProxyTransform> requestTransform,
             Optional<ProxyTransform> responseTransform,
             Optional<List<ProxyTransform>> requestTransforms,
@@ -107,6 +110,7 @@ public final class Proxy {
         this.requestReactorId = requestReactorId;
         this.responseReactorId = responseReactorId;
         this.requireAuth = requireAuth;
+        this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
         this.requestTransform = requestTransform;
         this.responseTransform = responseTransform;
         this.requestTransforms = requestTransforms;
@@ -168,6 +172,11 @@ public final class Proxy {
     @JsonProperty("require_auth")
     public Optional<Boolean> getRequireAuth() {
         return requireAuth;
+    }
+
+    @JsonProperty("unauthenticated_ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getUnauthenticatedIpAllowlist() {
+        return unauthenticatedIpAllowlist;
     }
 
     @JsonProperty("request_transform")
@@ -266,6 +275,7 @@ public final class Proxy {
                 && requestReactorId.equals(other.requestReactorId)
                 && responseReactorId.equals(other.responseReactorId)
                 && requireAuth.equals(other.requireAuth)
+                && unauthenticatedIpAllowlist.equals(other.unauthenticatedIpAllowlist)
                 && requestTransform.equals(other.requestTransform)
                 && responseTransform.equals(other.responseTransform)
                 && requestTransforms.equals(other.requestTransforms)
@@ -295,6 +305,7 @@ public final class Proxy {
                 this.requestReactorId,
                 this.responseReactorId,
                 this.requireAuth,
+                this.unauthenticatedIpAllowlist,
                 this.requestTransform,
                 this.responseTransform,
                 this.requestTransforms,
@@ -341,6 +352,8 @@ public final class Proxy {
 
         private Optional<Boolean> requireAuth = Optional.empty();
 
+        private Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist = Optional.empty();
+
         private Optional<ProxyTransform> requestTransform = Optional.empty();
 
         private Optional<ProxyTransform> responseTransform = Optional.empty();
@@ -386,6 +399,7 @@ public final class Proxy {
             requestReactorId(other.getRequestReactorId());
             responseReactorId(other.getResponseReactorId());
             requireAuth(other.getRequireAuth());
+            unauthenticatedIpAllowlist(other.getUnauthenticatedIpAllowlist());
             requestTransform(other.getRequestTransform());
             responseTransform(other.getResponseTransform());
             requestTransforms(other.getRequestTransforms());
@@ -500,6 +514,17 @@ public final class Proxy {
 
         public Builder requireAuth(Boolean requireAuth) {
             this.requireAuth = Optional.ofNullable(requireAuth);
+            return this;
+        }
+
+        @JsonSetter(value = "unauthenticated_ip_allowlist", nulls = Nulls.SKIP)
+        public Builder unauthenticatedIpAllowlist(Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
+            return this;
+        }
+
+        public Builder unauthenticatedIpAllowlist(List<IpAllowlistEntry> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = Optional.ofNullable(unauthenticatedIpAllowlist);
             return this;
         }
 
@@ -679,6 +704,7 @@ public final class Proxy {
                     requestReactorId,
                     responseReactorId,
                     requireAuth,
+                    unauthenticatedIpAllowlist,
                     requestTransform,
                     responseTransform,
                     requestTransforms,

@@ -141,7 +141,7 @@ public final class TestClient {
     }
 
     @Test()
-    public void shouldSupportIdempotencyHeaders() {
+    public void shouldSupportIdempotencyHeaders() throws InterruptedException {
         TokensClient tokensClient = new TokensClient(privateClientOptions());
         String cardNumber = "6011000990139424";
         String idempotencyKey = UUID.randomUUID().toString();
@@ -152,6 +152,9 @@ public final class TestClient {
                 IdempotentRequestOptions.builder()
                         .idempotencyKey(idempotencyKey)
                         .build());
+
+        // Vault can return success before the response is ready to replay. Remove with ENG-16157.
+        Thread.sleep(2000);
 
         String secondTokenId = createToken(
                 tokensClient,

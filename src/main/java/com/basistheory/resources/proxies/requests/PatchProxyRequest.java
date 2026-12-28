@@ -5,6 +5,7 @@ package com.basistheory.resources.proxies.requests;
 
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.types.Application;
+import com.basistheory.types.IpAllowlistEntry;
 import com.basistheory.types.ProxyTransform;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -41,6 +42,8 @@ public final class PatchProxyRequest {
 
     private final Optional<Boolean> requireAuth;
 
+    private final Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist;
+
     private final Optional<Boolean> disableDetokenization;
 
     private final Map<String, Object> additionalProperties;
@@ -55,6 +58,7 @@ public final class PatchProxyRequest {
             Optional<Application> application,
             Optional<Map<String, Optional<String>>> configuration,
             Optional<Boolean> requireAuth,
+            Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist,
             Optional<Boolean> disableDetokenization,
             Map<String, Object> additionalProperties) {
         this.name = name;
@@ -66,6 +70,7 @@ public final class PatchProxyRequest {
         this.application = application;
         this.configuration = configuration;
         this.requireAuth = requireAuth;
+        this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
         this.disableDetokenization = disableDetokenization;
         this.additionalProperties = additionalProperties;
     }
@@ -115,6 +120,11 @@ public final class PatchProxyRequest {
         return requireAuth;
     }
 
+    @JsonProperty("unauthenticated_ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getUnauthenticatedIpAllowlist() {
+        return unauthenticatedIpAllowlist;
+    }
+
     @JsonProperty("disable_detokenization")
     public Optional<Boolean> getDisableDetokenization() {
         return disableDetokenization;
@@ -141,6 +151,7 @@ public final class PatchProxyRequest {
                 && application.equals(other.application)
                 && configuration.equals(other.configuration)
                 && requireAuth.equals(other.requireAuth)
+                && unauthenticatedIpAllowlist.equals(other.unauthenticatedIpAllowlist)
                 && disableDetokenization.equals(other.disableDetokenization);
     }
 
@@ -156,6 +167,7 @@ public final class PatchProxyRequest {
                 this.application,
                 this.configuration,
                 this.requireAuth,
+                this.unauthenticatedIpAllowlist,
                 this.disableDetokenization);
     }
 
@@ -188,6 +200,8 @@ public final class PatchProxyRequest {
 
         private Optional<Boolean> requireAuth = Optional.empty();
 
+        private Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist = Optional.empty();
+
         private Optional<Boolean> disableDetokenization = Optional.empty();
 
         @JsonAnySetter
@@ -205,6 +219,7 @@ public final class PatchProxyRequest {
             application(other.getApplication());
             configuration(other.getConfiguration());
             requireAuth(other.getRequireAuth());
+            unauthenticatedIpAllowlist(other.getUnauthenticatedIpAllowlist());
             disableDetokenization(other.getDisableDetokenization());
             return this;
         }
@@ -308,6 +323,17 @@ public final class PatchProxyRequest {
             return this;
         }
 
+        @JsonSetter(value = "unauthenticated_ip_allowlist", nulls = Nulls.SKIP)
+        public Builder unauthenticatedIpAllowlist(Optional<List<IpAllowlistEntry>> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = unauthenticatedIpAllowlist;
+            return this;
+        }
+
+        public Builder unauthenticatedIpAllowlist(List<IpAllowlistEntry> unauthenticatedIpAllowlist) {
+            this.unauthenticatedIpAllowlist = Optional.ofNullable(unauthenticatedIpAllowlist);
+            return this;
+        }
+
         @JsonSetter(value = "disable_detokenization", nulls = Nulls.SKIP)
         public Builder disableDetokenization(Optional<Boolean> disableDetokenization) {
             this.disableDetokenization = disableDetokenization;
@@ -330,6 +356,7 @@ public final class PatchProxyRequest {
                     application,
                     configuration,
                     requireAuth,
+                    unauthenticatedIpAllowlist,
                     disableDetokenization,
                     additionalProperties);
         }

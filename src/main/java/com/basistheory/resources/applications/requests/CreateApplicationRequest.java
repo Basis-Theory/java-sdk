@@ -5,6 +5,7 @@ package com.basistheory.resources.applications.requests;
 
 import com.basistheory.core.ObjectMappers;
 import com.basistheory.types.AccessRule;
+import com.basistheory.types.IpAllowlistEntry;
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -31,6 +32,8 @@ public final class CreateApplicationRequest {
 
     private final Optional<List<AccessRule>> rules;
 
+    private final Optional<List<IpAllowlistEntry>> ipAllowlist;
+
     private final Optional<Boolean> createKey;
 
     private final Map<String, Object> additionalProperties;
@@ -40,12 +43,14 @@ public final class CreateApplicationRequest {
             String type,
             Optional<List<String>> permissions,
             Optional<List<AccessRule>> rules,
+            Optional<List<IpAllowlistEntry>> ipAllowlist,
             Optional<Boolean> createKey,
             Map<String, Object> additionalProperties) {
         this.name = name;
         this.type = type;
         this.permissions = permissions;
         this.rules = rules;
+        this.ipAllowlist = ipAllowlist;
         this.createKey = createKey;
         this.additionalProperties = additionalProperties;
     }
@@ -70,6 +75,11 @@ public final class CreateApplicationRequest {
         return rules;
     }
 
+    @JsonProperty("ip_allowlist")
+    public Optional<List<IpAllowlistEntry>> getIpAllowlist() {
+        return ipAllowlist;
+    }
+
     @JsonProperty("create_key")
     public Optional<Boolean> getCreateKey() {
         return createKey;
@@ -91,12 +101,13 @@ public final class CreateApplicationRequest {
                 && type.equals(other.type)
                 && permissions.equals(other.permissions)
                 && rules.equals(other.rules)
+                && ipAllowlist.equals(other.ipAllowlist)
                 && createKey.equals(other.createKey);
     }
 
     @java.lang.Override
     public int hashCode() {
-        return Objects.hash(this.name, this.type, this.permissions, this.rules, this.createKey);
+        return Objects.hash(this.name, this.type, this.permissions, this.rules, this.ipAllowlist, this.createKey);
     }
 
     @java.lang.Override
@@ -133,6 +144,10 @@ public final class CreateApplicationRequest {
 
         _FinalStage rules(List<AccessRule> rules);
 
+        _FinalStage ipAllowlist(Optional<List<IpAllowlistEntry>> ipAllowlist);
+
+        _FinalStage ipAllowlist(List<IpAllowlistEntry> ipAllowlist);
+
         _FinalStage createKey(Optional<Boolean> createKey);
 
         _FinalStage createKey(Boolean createKey);
@@ -145,6 +160,8 @@ public final class CreateApplicationRequest {
         private String type;
 
         private Optional<Boolean> createKey = Optional.empty();
+
+        private Optional<List<IpAllowlistEntry>> ipAllowlist = Optional.empty();
 
         private Optional<List<AccessRule>> rules = Optional.empty();
 
@@ -161,6 +178,7 @@ public final class CreateApplicationRequest {
             type(other.getType());
             permissions(other.getPermissions());
             rules(other.getRules());
+            ipAllowlist(other.getIpAllowlist());
             createKey(other.getCreateKey());
             return this;
         }
@@ -193,6 +211,19 @@ public final class CreateApplicationRequest {
         }
 
         @java.lang.Override
+        public _FinalStage ipAllowlist(List<IpAllowlistEntry> ipAllowlist) {
+            this.ipAllowlist = Optional.ofNullable(ipAllowlist);
+            return this;
+        }
+
+        @java.lang.Override
+        @JsonSetter(value = "ip_allowlist", nulls = Nulls.SKIP)
+        public _FinalStage ipAllowlist(Optional<List<IpAllowlistEntry>> ipAllowlist) {
+            this.ipAllowlist = ipAllowlist;
+            return this;
+        }
+
+        @java.lang.Override
         public _FinalStage rules(List<AccessRule> rules) {
             this.rules = Optional.ofNullable(rules);
             return this;
@@ -220,7 +251,8 @@ public final class CreateApplicationRequest {
 
         @java.lang.Override
         public CreateApplicationRequest build() {
-            return new CreateApplicationRequest(name, type, permissions, rules, createKey, additionalProperties);
+            return new CreateApplicationRequest(
+                    name, type, permissions, rules, ipAllowlist, createKey, additionalProperties);
         }
 
         @java.lang.Override
